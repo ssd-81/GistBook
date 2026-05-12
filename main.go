@@ -1,8 +1,10 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/http"
+	"strconv"
 )
 
 func home(w http.ResponseWriter, r *http.Request) {
@@ -10,7 +12,15 @@ func home(w http.ResponseWriter, r *http.Request) {
 }
 
 func showGist(w http.ResponseWriter, r *http.Request) {
-	w.Write([]byte("sample gist"))
+	// retrive id from the url path
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil || id < 1 {
+		http.NotFound(w, r)
+		return
+	}
+
+	msg := fmt.Sprintf("Display a specific gist with id : %d", id)
+	w.Write([]byte(msg))
 }
 
 func createGist(w http.ResponseWriter, r *http.Request) {
@@ -26,9 +36,14 @@ func main() {
 	// to prevent catch all pattern: use /{$}
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/{$}", home) // using {$} to prevent catch all behavior
-	mux.HandleFunc("/gist/show", showGist)
-	mux.HandleFunc("/gist/create", showGist)
+	mux.HandleFunc("GET /{$}", home) // using {$} to prevent catch all behavior
+	// mux.HandleFunc("/gist/show", showGist)
+	mux.HandleFunc("POST /gist/create", createGist)
+	mux.HandleFunc("GET /gist/view/{id}", showGist)
+
+	// ... wildcard
+	// wildcard (...) is same as subtree path, but we can also capture the path in a variable
+	mux.HandleFunc("/gist/testing/{path...}", showGist)
 
 	log.Print("starting server on: 4000")
 
